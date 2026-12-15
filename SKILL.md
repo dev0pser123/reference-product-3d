@@ -1,36 +1,29 @@
 ---
 name: reference-product-3d
-description: Rebuild a hard-surface product from reference images as a 3D model with an interactive viewer or a 3D export. Use for matching front, back and profile silhouettes, modeling real thickness and raised or recessed features, applying reference photography to mesh surfaces, or tuning metal and gloss with studio reflections.
+description: Build or refine hard-surface 3D products from references, including editable models, exports and interactive web viewers. Use for 3D likeness, multi-angle shape and material fixes, articulated parts, or a working display that follows a model. Recognize requests like «по рефу», «как 3D-скульптура», «в три четверти игрушечный», «покрутить» and «экран как одно целое» when they refer to a physical product in 3D.
 ---
 
-# Reference-Based Product Modeling
+# Reference-based product modeling
 
-Produce a recognizable object in the requested format. Choose the simplest geometry that holds up at the required viewing angles, and reserve fine photographic detail for textures.
+## Understand the change
 
-## Calibrate the Reference
+Inspect the supplied views, current model, runtime and latest feedback. Resolve short follow-ups against the last accepted version. Keep what the user liked, including the product variant, working interactions and delivery format. A comparison to a different object can specify one quality, such as the reflections or the turn gesture. Borrow only that quality.
 
-1. Establish a common local convention. For example, +Y up, +Z toward the front, +X toward the object's right. Record which side each image shows and which features must remain asymmetric.
-2. Measure the main envelope, excluding small protrusions, and at least three landmarks per useful view. Use a known dimension if supplied. Otherwise choose a scale and state that dimensions are relative. Calibrate separate images against a shared feature or dimension before combining them. A side photo may have a different crop, camera angle or scale.
-3. Use an orthographic comparison camera for an orthographic reference. Match perspective and camera position before treating measurements from a perspective photo as dimensions. Mark inferred or occluded features and avoid claiming as-built dimensional accuracy.
+Form a short working brief before editing. Identify the object, the authoritative evidence for each feature, the output, the hardest required view or motion, what must stay intact, and what visible result would settle the complaint. Use this internally. Distinguish the reported symptom from the user's suggested diagnosis. Test the diagnosis before changing an accepted part. Ask only when an unresolved choice materially changes the work. If a view is missing, record which surfaces are inferred. Never imply measured precision from guesswork.
 
-For a straight rear view measured in image pixels, one convention is `x = (centerX - px) × unitsPerPixel` and `y = (centerY - py) × unitsPerPixel`. Confirm the sign against an asymmetric landmark. Fit profile depth on the Z axis independently. Use the same feature coordinates when building the mesh and registering its texture.
+- **New model.** Calibrate the reference, block out the volumes, then add surface detail. For a requested scene or export, preserve units, separable parts, pivots, native materials and textures where supported. Reopen the delivered file in the intended viewer.
+- **Revision.** Capture the reported failure at the user's angle or mid-motion before changing anything. Use the [feedback and measurement guide](references/shape-review.md) to choose the smallest discriminating test. Fix the earliest failing layer and recheck the same pose.
+- **Interactive product.** Preserve the page's actual controls, content and selected state. Use [browser rendering and checks](references/threejs.md) for Three.js lighting, [photo projection](assets/reference-projection.mjs), input and delivery. For a moving functional display, use the [screen attachment guide](references/screen-quad.md) and [corner projection helper](assets/screen-quad.mjs). Static renders and native exports need no HTML layer.
 
-## Build the Form
+## Build from evidence
 
-- Start with the envelope, thickness and corner radius. Set edge bevel width separately from the face outline radius. Rounded corners in silhouette and the chamfer through the thickness are different design features.
-- Add the major raised and recessed volumes before the trim. Layer feet, shoulders, rims and inset surfaces at distinct depths. Use lathed profiles for concentric parts and traced curves for marks that must persist through rotation. Match the silhouette with projection disabled.
-- For imported or custom geometry, inspect winding, normals, seams, unexpected intersections and coplanar faces. Check contact and clearance from a grazing angle, where floating details and overlapping layers are easy to see.
-- Use physically based materials. Differentiate graphite, polished edges and glass with roughness, reflectivity and coat settings. Light test surfaces with broad strips or softboxes so reflectivity reads as the camera moves. Balance the highlight against the base material from several angles.
+1. **Camera and scale.** Choose consistent axes. Check the signs with an asymmetric feature. Calibrate each crop independently. Match perspective before measuring perspective images. For straight views use an orthographic comparison. Set scale from a known dimension or keep relative units. Reserve landmarks away from the alignment anchors for independent checks. For numeric comparisons see [landmark drift](references/shape-review.md#check-landmark-drift).
+2. **Form.** Compare silhouette, thickness, cross-sections and negative space in neutral light with photos disabled. Outline radius and edge bevel have separate widths. Build features that change parallax, occlusion, edge highlights or contact in the requested views as geometry. Use surface maps for detail smaller than those cues. Avoid automatic rounding of every edge.
+3. **Assembly.** Set a part's origin at its actual pivot. Parent trim, marks and controls to the moving part. Inspect openings, clearances, seams, normals, coplanar faces and contact at grazing angles and through travel. Keep repeated features instanced where practical.
+4. **Finish.** Give the body, machined edges, polished marks, glass and soft inserts their own optical responses where present. Anchor grain to the surface and keep the light rig independent of the object. Move the camera to check that a highlight travels while the markings stay fixed. Add registered photography selectively after the bare form reads correctly.
 
-## Texture, Animate and Deliver
+## Prove the result
 
-- Use the supplied image as a registered texture when it adds detail. Either make a normal material texture or project the appropriate crop onto the geometry in object space. Match scale and position via landmarks. Reduce the projection before it stretches around corners. Preserve real lighting and protruding silhouettes in oblique views.
-- In an interactive viewer, provide a predictable starting view and a way to return to it. Use demand rendering when static, render continuously during active transitions, and check interruption, pointer or touch, keyboard access and reduced motion where applicable. Keep the product fully framed on narrow and desktop viewports.
-- For Three.js projective texturing, studio highlights and WebGL packaging, read [Browser rendering and QA](references/threejs.md). It documents the reusable [projection module](assets/reference-projection.mjs).
-- For an editable or exchange model, deliver the requested native scene or export. Check scale, orientation, materials and texture packing in the destination viewer. Browser-only shader effects need a separate baked or native material treatment for interchange.
+Compare the distributed result with the baseline at matched framing, pose and exposure. Include the hardest view, an adjacent angle and an untextured check when judging volume. For movement, inspect the path between endpoints. For color changes, inspect a patch of the body away from UI. For a working screen, operate a real control after the turn. Respect existing access boundaries and use test data.
 
-## Verify
-
-- Compare same-scale direct and oblique views with the references. Check overall silhouette first, then landmark positions, depth and finish.
-- Inspect texture-on and texture-off renders at the same pose. Use a distinctive detail or measured image region in the test. A rendered silhouette alone cannot prove the texture loaded.
-- Test the distributed output itself. For a self-contained HTML file, use a browser offline and exercise the turn, reset and any screen content. Confirm that the viewer can move through all supported views and that key features remain visible.
+Show concise evidence appropriate to the request, such as paired crops, an angular sequence or a reopened export. State what was actually checked, which details were inferred and any remaining mismatch. Keep project files, credentials, brand assets and reference photos out of reusable skill updates.
