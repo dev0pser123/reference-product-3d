@@ -3,6 +3,8 @@ import { MathUtils, Matrix4, Vector3 } from 'three';
 /**
  * Register one or more photographs on opaque Three.js materials.
  * The caller owns the materials, textures and any redraw scheduling.
+ * Optional view.surfaceFade = [startCos, fullCos] masks away grazing faces
+ * independently from the camera fade. Leave it out for legacy behaviour.
  */
 export function attachReferenceProjection({ root, materials, views }) {
   const toLocal = { value: new Matrix4() };
@@ -10,11 +12,36 @@ export function attachReferenceProjection({ root, materials, views }) {
   const center = new Vector3();
   const weights = views.map(() => ({ value: 0 }));
   const cameraDirections = views.map(view => view.direction.clone().normalize());
-  const uniforms = { referenceToLocal: toLocal };
+  const strength = { value: 1 };
+  const uniforms = { referenceToLocal: toLocal, referenceStrength: strength };
+  const masked = views.map(v => v.surfaceFade != null);
+  // Derivatives of the local position also work on unlit MeshBasicMaterial.
+  // Evaluate outside per-view branches, where neighbouring pixels may diverge.
+  const surfaceNormal = masked.some(Boolean) ? `
+    vec3 referenceCross = cross(dFdx(referencePoint), dFdy(referencePoint));
+    vec3 referenceNormal = referenceCross / max(length(referenceCross), 1e-30);
+  ` : '';
   const fragmentDeclarations = [];
   const fragmentSamples = [];
 
   views.forEach((view, index) => {
+    if (!(cameraDirections[index].lengthSq() > 0)) throw new RangeError('Expected a nonzero view direction');
+    let surfaceMask = '';
+    if (masked[index]) {
+      const range = view.surfaceFade;
+      if (!Array.isArray(range) || range.length !== 2 || !range.every(Number.isFinite) ||
+          range[0] < -1 || range[0] >= range[1] || range[1] > 1) {
+        throw new RangeError('surfaceFade needs two increasing cosines in [-1, 1]');
+      }
+      uniforms[`referenceAxis${index}`] = { value: cameraDirections[index] };
+      uniforms[`referenceBand${index}`] = { value: range };
+      fragmentDeclarations.push(`
+        uniform vec3 referenceAxis${index};
+        uniform vec2 referenceBand${index};
+      `);
+      surfaceMask = `mask *= smoothstep(referenceBand${index}.x, referenceBand${index}.y,
+        dot(referenceNormal, referenceAxis${index}));`;
+    }
     uniforms[`referenceImage${index}`] = { value: view.texture };
     uniforms[`referenceU${index}`] = { value: view.u };
     uniforms[`referenceV${index}`] = { value: view.v };
@@ -28,15 +55,16 @@ export function attachReferenceProjection({ root, materials, views }) {
       uniform float referenceWhiteKey${index};
     `);
     fragmentSamples.push(`
-      if (referenceWeight${index} > 0.001) {
+      if (referenceStrength > 0.0 && referenceWeight${index} > 0.001) {
         vec4 point = vec4(referencePoint, 1.0);
         vec2 uv = vec2(dot(point, referenceU${index}), dot(point, referenceV${index}));
         if (all(greaterThanEqual(uv, vec2(0.0))) && all(lessThanEqual(uv, vec2(1.0)))) {
           vec4 photograph = texture2D(referenceImage${index}, uv);
           float lowest = min(photograph.r, min(photograph.g, photograph.b));
           float mask = 1.0 - referenceWhiteKey${index} * smoothstep(0.83, 0.96, lowest);
+          ${surfaceMask}
           gl_FragColor.rgb = mix(gl_FragColor.rgb, photograph.rgb,
-            referenceWeight${index} * photograph.a * mask);
+            referenceStrength * referenceWeight${index} * photograph.a * mask);
         }
       }
     `);
@@ -67,13 +95,15 @@ export function attachReferenceProjection({ root, materials, views }) {
       `);
       shader.fragmentShader = `
         varying vec3 referencePoint;
+        uniform float referenceStrength;
         ${fragmentDeclarations.join('\n')}
       ` + shader.fragmentShader.replace('#include <dithering_fragment>', `
+        ${surfaceNormal}
         ${fragmentSamples.join('\n')}
         #include <dithering_fragment>
       `);
     };
-    material.customProgramCacheKey = () => `${baseKey}|reference-projection-v1:${views.length}`;
+    material.customProgramCacheKey = () => `${baseKey}|reference-projection-v2:${masked.map(Number).join('')}`;
     material.needsUpdate = true;
     restore.push(() => {
       material.onBeforeCompile = compile;
@@ -83,6 +113,10 @@ export function attachReferenceProjection({ root, materials, views }) {
   }
 
   return {
+    setStrength(value) {
+      if (!Number.isFinite(value)) throw new TypeError('Expected a finite projection strength');
+      strength.value = MathUtils.clamp(value, 0, 1);
+    },
     update(camera) {
       root.updateWorldMatrix(true, false);
       toLocal.value.copy(root.matrixWorld).invert();
